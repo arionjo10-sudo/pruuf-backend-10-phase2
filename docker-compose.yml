@@ -1,0 +1,52 @@
+# Local stack: API + PostgreSQL + Redis.
+#   cp .env.example .env     (then set MASTER_KEY and POSTGRES_PASSWORD, see comments in that file)
+#   docker compose up --build
+# Defaults give you the DEVELOPMENT profile (mock ID provider, console SMS, dev endpoints), so nothing external is needed.
+# For a real deployment, set the production variables in .env; the app refuses to start with unsafe combinations.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pruuf
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: pruuf
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pruuf -d pruuf"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Short-lived state only (codes, challenges, counters), so no persistence is needed.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://pruuf:${POSTGRES_PASSWORD}@postgres:5432/pruuf
+      REDIS_URL: redis://redis:6379
+      MASTER_KEY: "${MASTER_KEY:?generate one with openssl rand -base64 32}"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - evidence:/data
+
+volumes:
+  pgdata:
+  evidence:

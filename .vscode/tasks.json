@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "dev server", "type": "npm", "script": "dev", "isBackground": true, "problemMatcher": [] },
+    { "label": "run tests", "type": "npm", "script": "test", "group": "test", "problemMatcher": [] },
+    { "label": "typecheck", "type": "npm", "script": "typecheck", "group": "build", "problemMatcher": ["$tsc"] },
+    { "label": "browser end-to-end test", "type": "shell", "command": "BASE_URL=http://localhost:8080 python3 scripts/e2e-browser.py", "problemMatcher": [] },
+    { "label": "demo journey (pass)", "type": "shell", "command": "npm run demo -- http://localhost:8080 pass", "problemMatcher": [] }
+  ]
+}
